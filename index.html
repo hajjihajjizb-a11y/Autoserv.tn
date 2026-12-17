@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoServ TN</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f5f7;--card:#fff;--fg:#1d1d1f;--ac:#0066cc;--on:#fff;--ln:#d2d2d7}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f5f5f7;--ac:#2997ff;--on:#000;--ln:#38383a}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,system-ui,sans-serif}
+main{max-width:600px;margin:auto;padding:24px 18px}
+input,select,button{box-sizing:border-box;width:100%;font:inherit;margin:5px 0;padding:11px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:var(--fg)}
+button{background:var(--ac);border-color:var(--ac);color:var(--on);cursor:pointer}
+.g{background:var(--card);border-radius:18px;padding:14px;margin:10px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>AutoServ TN</h1>
+<p id="msg" role="status"></p>
+<section id="auth">
+<input id="email" type="email" placeholder="E-mail">
+<input id="mdp" type="password" placeholder="Mot de passe (6 caractères minimum)">
+<button id="in">Se connecter</button><button id="up">Créer un compte</button>
+</section>
+<section id="app" hidden>
+<button id="out">Se déconnecter</button>
+<h2>Réserver</h2>
+<select id="s" aria-label="Service"></select>
+<input id="d" type="date" aria-label="Date">
+<select id="h" aria-label="Heure"><option>09:00</option><option>10:30</option><option>14:00</option><option>16:00</option></select>
+<input id="n" placeholder="Votre nom">
+<input id="t" type="tel" placeholder="Téléphone">
+<button id="ok">Demander le rendez-vous</button>
+<h2>Rendez-vous</h2>
+<div id="list"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// À remplacer : Supabase > Project Settings > API (clé « anon » uniquement, jamais « service_role »)
+const db=supabase.createClient("https://xhbbjckcanfqrxtdyjzh.supabase.co","sb_publishable_T0fqXAGy4PTr5eHGrY3ZbQ_zk3rWux4");
+const $=i=>document.getElementById(i);
+const say=t=>$("msg").textContent=t;
+let user,services=[];
+
+async function load(){
+  const {data:{session}}=await db.auth.getSession();
+  user=session&&session.user;
+  $("auth").hidden=!!user;$("app").hidden=!user;
+  if(!user)return;
+  const a=await db.from("services").select("*, garages(nom,gouvernorat,owner)").order("prix");
+  const b=await db.from("rdv").select("*, services(nom,vehicule), garages(nom,owner)").order("jour");
+  if(a.error||b.error)return say("Chargement impossible. Vérifiez la configuration Supabase.");
+  services=a.data;
+  $("s").replaceChildren(...services.map(x=>new Option(`${x.nom} ${x.vehicule}, ${x.garages.nom} (${x.garages.gouvernorat}), ${x.prix} DT`,x.id)));
+  $("list").textContent=b.data.length?"":"Aucun rendez-vous.";
+  b.data.forEach(r=>{
+    const c=document.createElement("div");c.className="g";
+    c.textContent=`${r.jour} à ${r.heure}, ${r.services.nom} ${r.services.vehicule}, ${r.garages.nom}. ${r.nom}, ${r.tel}. Statut : ${r.statut}`;
+    const add=(label,query)=>{const x=document.createElement("button");x.textContent=label;x.onclick=async()=>{const {error}=await query();say(error?"Action impossible.":"");load()};c.append(x)};
+    if(r.garages.owner===user.id){
+      add("Confirmer",()=>db.from("rdv").update({statut:"confirmé"}).eq("id",r.id));
+      add("Refuser",()=>db.from("rdv").update({statut:"refusé"}).eq("id",r.id));
+    }
+    if(r.client===user.id)add("Annuler",()=>db.from("rdv").delete().eq("id",r.id));
+    $("list").append(c);
+  });
+}
+const creds=()=>({email:$("email").value,password:$("mdp").value});
+$("in").onclick=async()=>{const {error}=await db.auth.signInWithPassword(creds());say(error?"Connexion refusée. Vérifiez l’e-mail et le mot de passe.":"");load()};
+$("up").onclick=async()=>{const {data,error}=await db.auth.signUp(creds());say(error?"Inscription impossible : "+error.message:data.session?"":"Confirmez votre e-mail, puis connectez-vous.");load()};
+$("out").onclick=async()=>{await db.auth.signOut();say("");load()};
+$("ok").onclick=async()=>{
+  const x=services.find(s=>s.id==$("s").value);
+  if(!x||!$("d").value||!$("n").value.trim()||!$("t").value.trim())return say("Remplissez tous les champs.");
+  const {error}=await db.from("rdv").insert({garage_id:x.garage_id,service_id:x.id,jour:$("d").value,heure:$("h").value,nom:$("n").value.trim(),tel:$("t").value.trim()});
+  say(!error?"Demande envoyée au garage.":error.code==="23505"?"Créneau déjà pris. Choisissez-en un autre.":"Demande refusée. Vérifiez la date.");
+  load();
+};
+load();
+</script>
+</body>
+</html>
