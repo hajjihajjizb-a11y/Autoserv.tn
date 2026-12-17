@@ -26,7 +26,9 @@ button{background:var(--ac);border-color:var(--ac);color:var(--on);cursor:pointe
 <section id="app" hidden>
 <button id="out">Se déconnecter</button>
 <h2>Réserver</h2>
-<select id="s" aria-label="Service"></select>
+<select id="v" aria-label="Véhicule"><option value="auto">Auto</option><option value="moto">Moto</option></select>
+<select id="z" aria-label="Région"><option value="">Toutes les régions</option><option>Tunis</option><option>Ariana</option><option>Ben Arous</option><option>Manouba</option></select>
+<select id="s" aria-label="Garage et service"></select>
 <input id="d" type="date" aria-label="Date">
 <select id="h" aria-label="Heure"><option>09:00</option><option>10:30</option><option>14:00</option><option>16:00</option></select>
 <input id="n" placeholder="Votre nom">
@@ -44,6 +46,12 @@ const $=i=>document.getElementById(i);
 const say=t=>$("msg").textContent=t;
 let user,services=[];
 
+function filtrer(){
+  const l=services.filter(x=>x.vehicule===$("v").value&&(!$("z").value||x.garages.gouvernorat===$("z").value));
+  $("s").replaceChildren(...l.map(x=>new Option(`${x.nom}, ${x.garages.nom} (${x.garages.gouvernorat}), ${x.prix} DT`,x.id)));
+  if(!l.length)$("s").add(new Option("Aucun garage pour ce choix",""));
+}
+$("v").onchange=$("z").onchange=filtrer;
 async function load(){
   const {data:{session}}=await db.auth.getSession();
   user=session&&session.user;
@@ -53,7 +61,7 @@ async function load(){
   const b=await db.from("rdv").select("*, services(nom,vehicule), garages(nom,owner)").order("jour");
   if(a.error||b.error)return say("Chargement impossible. Vérifiez la configuration Supabase.");
   services=a.data;
-  $("s").replaceChildren(...services.map(x=>new Option(`${x.nom} ${x.vehicule}, ${x.garages.nom} (${x.garages.gouvernorat}), ${x.prix} DT`,x.id)));
+  filtrer();
   $("list").textContent=b.data.length?"":"Aucun rendez-vous.";
   b.data.forEach(r=>{
     const c=document.createElement("div");c.className="g";
