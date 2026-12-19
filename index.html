@@ -5,77 +5,163 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AutoServ TN</title>
 <style>
-:root{--bg:#07080b;--card:#15171d;--card2:#1d2027;--fg:#f4f5f7;--mu:#9aa0ab;--rd:#e11d2e;--rd2:#9b0f1c;--ln:#2a2d36;color-scheme:dark}
-body{margin:0;background:radial-gradient(120% 60% at 85% 0,#2a0a0f 0,var(--bg) 55%) fixed;color:var(--fg);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
-main{max-width:520px;margin:auto;padding:22px 16px 40px}
-h1{font-size:26px;font-style:italic;font-weight:900;letter-spacing:.02em;margin:6px 0 18px}
-h1 b{color:var(--rd)}
-.mk{display:inline-block;width:20px;height:18px;margin-right:10px;background:linear-gradient(90deg,var(--rd) 0 40%,transparent 40% 55%,var(--rd) 55%);transform:skewX(-22deg);vertical-align:-2px}
-h2{font-size:19px;margin:26px 0 8px}h3{font-size:16px;margin:16px 0 4px}
+:root{--bg:#09090b;--card:#131316;--card2:#1c1c21;--fg:#f6f6f7;--mu:#a1a1aa;--or:#ff7a00;--or2:#ff4d00;--or3:#ffb020;--ln:#2a2a31;color-scheme:dark}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+.glow{position:fixed;top:-25vmax;right:-30vmax;width:85vmax;height:85vmax;background:radial-gradient(closest-side,rgba(255,106,0,.38),transparent);filter:blur(30px);animation:drift 14s ease-in-out infinite alternate;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:520px;margin:auto;padding:18px 16px 120px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.brand{font-size:14px;font-weight:800;letter-spacing:.18em}.brand b{color:var(--or)}
+.mk{display:inline-block;width:18px;height:14px;margin-right:10px;background:linear-gradient(90deg,var(--or) 0 40%,transparent 40% 55%,var(--or) 55%);transform:skewX(-22deg)}
+#hi{color:var(--mu);font-size:14px}
+.kick{margin:0 0 6px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.big{font-size:clamp(56px,19vw,96px);font-weight:900;line-height:.92;letter-spacing:-.04em;background:linear-gradient(90deg,#ff9a1a,#ff4d00,#ffb020,#ff9a1a);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+.sub{margin:10px 0 18px}
+h2{font-size:20px;font-weight:800;margin:0}h3{font-size:16px;margin:16px 0 4px}
 p{color:var(--mu)}
-input,select,button{box-sizing:border-box;width:100%;font:inherit;margin:5px 0;padding:13px 15px;border-radius:14px;border:1px solid var(--ln);background:var(--card);color:var(--fg)}
-button{background:linear-gradient(180deg,var(--rd),var(--rd2));border-color:transparent;font-weight:700;cursor:pointer}
-button:active{transform:scale(.98)}
-:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.g{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:14px;margin:10px 0}
-.tiles,.slots{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
-.tile,.slot{width:auto;flex:0 0 auto;background:var(--card2);border:1px solid var(--ln);font-weight:600;padding:12px 18px}
-.slot{padding:10px 16px}
-.tile.on,.slot.on{background:linear-gradient(180deg,var(--rd),var(--rd2));border-color:transparent}
-#ok{margin-top:14px;padding:16px;font-size:17px}
-#h{display:none}
+input,select,button{box-sizing:border-box;width:100%;font:inherit;margin:5px 0;padding:14px 16px;border-radius:16px;border:1px solid var(--ln);background:#141418;color:var(--fg);transition:border-color .25s,transform .2s,box-shadow .25s}
+input:focus,select:focus{outline:none;border-color:var(--or);box-shadow:0 0 0 3px rgba(255,122,0,.25)}
+button{position:relative;overflow:hidden;background:linear-gradient(90deg,var(--or3),var(--or2));border-color:transparent;color:#1a0d00;font-weight:800;cursor:pointer}
+button:hover{box-shadow:0 8px 24px rgba(255,90,0,.35)}button:active{transform:scale(.97)}
+button::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);transform:translateX(-100%)}
+button:hover::after{transform:translateX(100%);transition:transform .7s}
+#ok{margin-top:14px;padding:17px;font-size:17px}#ok::after{animation:sweep 3.5s ease-in-out infinite}
+.ghost{background:var(--card2);color:var(--fg);border:1px solid var(--ln)}.ghost::after{display:none}
+#msg:not(:empty){position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9;max-width:90vw;background:rgba(28,28,33,.92);backdrop-filter:blur(14px);border:1px solid var(--ln);color:var(--fg);padding:12px 16px;border-radius:16px;animation:up .3s both;margin:0}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:24px 0 8px}
+.sec select{width:auto;margin:0;padding:8px 12px;font-size:14px;border-radius:99px}
+.vehicle{position:relative;height:200px;border-radius:26px;overflow:hidden;border:1px solid var(--ln);background:#101013}
+.ph{position:absolute;inset:0;background:radial-gradient(70% 90% at 75% 60%,rgba(255,106,0,.55),transparent 70%),linear-gradient(160deg,#1a1a20,#09090b);background-size:cover;background-position:center;animation:pulse 5s ease-in-out infinite alternate}
+.vt{position:relative;height:100%;padding:14px}
+.seg{display:inline-flex;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);border:1px solid var(--ln);border-radius:99px;padding:4px;gap:4px}
+.seg button{width:auto;margin:0;padding:8px 18px;border-radius:99px;background:none;color:var(--mu);box-shadow:none;border:0}.seg button::after{display:none}
+.seg button.on{background:linear-gradient(90deg,var(--or3),var(--or2));color:#1a0d00}
+.vname{position:absolute;left:14px;bottom:0;font-size:clamp(64px,24vw,110px);font-weight:900;line-height:1;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:2px rgba(255,160,60,.75);text-shadow:0 0 40px rgba(255,106,0,.45)}
+.feats{display:flex;gap:10px;overflow-x:auto;margin-top:12px;scrollbar-width:none}
+.glass{flex:0 0 auto;min-width:140px;background:rgba(255,255,255,.06);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:12px 14px}
+.glass b{display:block;font-size:14px}.glass span{font-size:12px;color:var(--mu)}
+.tiles,.slots{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.tile{width:auto;flex:0 0 auto;min-width:122px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--card);border:1px solid var(--ln);color:var(--fg);font-weight:700;padding:14px;border-radius:20px;margin:0}
+.tile span{font-size:13px;color:var(--or3)}
+.tile.on{border-color:var(--or);box-shadow:0 0 0 1px var(--or),0 10px 28px rgba(255,90,0,.25);background:#1b140e}
+.tile.on::before{content:"✓";position:absolute;top:8px;right:10px;color:var(--or)}
+.slot{width:auto;flex:0 0 auto;background:var(--card2);border:1px solid var(--ln);color:var(--fg);font-weight:600;padding:11px 18px;border-radius:99px}
+.slot.on{background:linear-gradient(90deg,var(--or3),var(--or2));color:#1a0d00;border-color:transparent;box-shadow:0 6px 20px rgba(255,90,0,.3)}
+.tile::after,.slot::after,.garage::after,nav button::after{display:none}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:22px;padding:12px}
+.card input{margin-top:0}
+.garage{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);color:var(--fg);font-weight:500;border:1px solid var(--ln);border-radius:20px;padding:10px;margin:8px 0;animation:up .5s both}
+.garage.on{border-color:var(--or);box-shadow:0 0 0 1px var(--or),0 10px 28px rgba(255,90,0,.18)}
+.gph{flex:0 0 64px;height:64px;border-radius:14px;background:linear-gradient(135deg,#2a2a31,#101013) center/cover;display:grid;place-items:center;font-size:26px;font-weight:900;color:var(--or)}
+.gt{flex:1;display:flex;flex-direction:column}.gt b{font-size:16px}.gt span{font-size:13px;color:var(--mu)}.gt em{font-style:normal;color:var(--or3);font-weight:700;margin-top:2px}
+.g{background:var(--card);border:1px solid var(--ln);border-radius:20px;padding:15px;margin:10px 0;animation:up .5s both}
+.g p{margin:4px 0}
+.steps{display:flex;align-items:center;margin:12px 4px 4px}
+.steps i{width:14px;height:14px;border-radius:50%;background:#3a3a42;transition:.4s}
+.steps u{flex:1;height:3px;background:#3a3a42;margin:0 4px;transition:.4s}
+.steps .on{background:var(--or);box-shadow:0 0 12px rgba(255,122,0,.6)}
+.steps.bad .on{background:#e11d2e}
+.stl{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin-bottom:8px}
+.view{animation:up .35s both}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(92vw,480px);display:flex;background:rgba(28,28,33,.72);backdrop-filter:blur(18px);border:1px solid var(--ln);border-radius:26px;padding:6px;z-index:5}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;padding:9px 4px;margin:0;background:none;color:var(--mu);border:0;border-radius:20px;box-shadow:none}
+nav button.on{color:var(--or);background:rgba(255,122,0,.12)}
+nav svg{width:22px;height:22px}
+#h,#s,#v{display:none}
+@keyframes drift{to{transform:translate(-14%,16%) scale(1.15)}}
+@keyframes shine{to{background-position:200% 0}}
+@keyframes sweep{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pulse{to{opacity:.8;transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="glow" aria-hidden="true"></div>
 <main>
-<h1><span class="mk"></span>AUTOSERV <b>TN</b></h1>
+<header class="top"><div class="brand"><span class="mk"></span>AUTOSERV <b>TN</b></div><div id="hi"></div></header>
 <p id="msg" role="status"></p>
 <section id="auth">
+<p class="kick">Entretien · Réparation</p><div class="big">AUTO<br>&amp; MOTO</div><p class="sub">Réservez votre garage en quelques secondes.</p>
 <input id="email" type="email" placeholder="E-mail">
 <input id="mdp" type="password" placeholder="Mot de passe (6 caractères minimum)">
-<button id="in">Se connecter</button><button id="up">Créer un compte client</button><button id="inscpro">Je suis garagiste</button>
+<button id="in">Se connecter</button><button id="up" class="ghost">Créer un compte client</button><button id="inscpro" class="ghost">Je suis garagiste</button>
 </section>
 <section id="app" hidden>
-<button id="out">Se déconnecter</button>
-<h2>Réserver</h2>
-<select id="v" aria-label="Véhicule"><option value="auto">Auto</option><option value="moto">Moto</option></select>
-<select id="z" aria-label="Région"><option value="">Toutes les régions</option><option>Tunis</option><option>Ariana</option><option>Ben Arous</option><option>Manouba</option></select>
+<div id="tHome" class="view">
+<div class="vehicle"><div class="ph" id="ph"></div><div class="vt"><div class="seg" id="seg"><button data-v="auto" class="on">Auto</button><button data-v="moto">Moto</button></div><div class="vname" id="vn">AUTO</div></div></div>
+<div class="feats"><div class="glass"><b>Garages validés</b><span>Vérifiés par AutoServ TN</span></div><div class="glass"><b>Prix clairs</b><span>Vus avant de réserver</span></div><div class="glass"><b>Réponse rapide</b><span>Le garage confirme</span></div></div>
+<div class="sec"><h2>Forfaits de services</h2></div>
 <div id="tl" class="tiles"></div>
-<select id="s" aria-label="Garage et service"></select>
-<input id="d" type="date" aria-label="Date">
-<div id="hs" class="slots"></div>
-<select id="h" aria-label="Heure"><option>09:00</option><option>10:30</option><option>14:00</option><option>16:00</option></select>
-<input id="n" placeholder="Votre nom">
-<input id="t" type="tel" placeholder="Téléphone">
+<div class="sec"><h2>Créneau</h2></div>
+<div class="card"><input id="d" type="date" aria-label="Date"><div id="hs" class="slots"></div></div>
+<div class="sec"><h2>Garages proches</h2><select id="z" aria-label="Région"><option value="">Toutes les régions</option><option>Tunis</option><option>Ariana</option><option>Ben Arous</option><option>Manouba</option></select></div>
+<div id="gl"></div>
+<div class="sec"><h2>Vos informations</h2></div>
+<input id="n" placeholder="Votre nom"><input id="t" type="tel" placeholder="Téléphone">
 <button id="ok">Demander le rendez-vous</button>
-<h2>Rendez-vous</h2>
-<div id="list"></div>
-<section id="pro"></section>
+<select id="v"><option value="auto">Auto</option><option value="moto">Moto</option></select><select id="s"></select>
+<select id="h"><option>09:00</option><option>10:30</option><option>14:00</option><option>16:00</option></select>
+</div>
+<div id="tRdv" class="view" hidden><div class="sec" style="margin-top:6px"><h2>Mes rendez-vous</h2></div><div id="list"></div></div>
+<div id="tPro" class="view" hidden><div class="card"><p id="em" style="margin:6px 0 10px"></p><button id="out" class="ghost" style="margin-bottom:2px">Se déconnecter</button></div><section id="pro"></section></div>
+<nav id="nav"><button data-t="tHome" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Accueil</button><button data-t="tRdv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Rendez-vous</button><button data-t="tPro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</button></nav>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const db=supabase.createClient("https://xhbbjckcanfqrxtdyjzh.supabase.co","sb_publishable_T0fqXAGy4PTr5eHGrY3ZbQ_zk3rWux4");
 const $=i=>document.getElementById(i);
-const say=t=>$("msg").textContent=t;
+const say=t=>{$("msg").textContent=t;clearTimeout(say.t);if(t)say.t=setTimeout(()=>$("msg").textContent="",8000)};
 const REG=["Tunis","Ariana","Ben Arous","Manouba"];
+const PHOTOS={auto:"",moto:"",garage:""}; // adresses de vos photos (grande image auto, moto, vignette de garage)
 const el=(t,x,p)=>Object.assign(document.createElement(t),x==null?{}:{textContent:x},p||{});
 const champ=(ph,type)=>el("input",null,{placeholder:ph,type:type||"text"});
 const menu=l=>{const s=el("select");l.forEach(v=>s.add(new Option(v[1],v[0])));return s};
-let user,services=[],mine=null,svc="";
+let user,services=[],mine=null,svc="",tab="tHome";
 
+function onglet(t){
+  tab=t;
+  ["tHome","tRdv","tPro"].forEach(i=>$(i).hidden=i!==t);
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+}
+function vehicule(v){
+  $("v").value=v;$("vn").textContent=v.toUpperCase();
+  $("ph").style.backgroundImage=PHOTOS[v]?`url(${PHOTOS[v]})`:"";
+  document.querySelectorAll("#seg button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  filtrer();
+}
 function tuiles(){
-  const noms=[...new Set(services.filter(x=>x.vehicule===$("v").value).map(x=>x.nom))];
-  if(!noms.includes(svc))svc="";
-  $("tl").replaceChildren(...noms.map(n=>{const b=el("button",n,{className:"tile"+(svc===n?" on":"")});b.onclick=()=>{svc=svc===n?"":n;filtrer()};return b}));
+  const m={};
+  services.filter(x=>x.vehicule===$("v").value).forEach(x=>{if(!(x.nom in m)||x.prix<m[x.nom])m[x.nom]=x.prix});
+  if(!(svc in m))svc="";
+  $("tl").replaceChildren(...Object.keys(m).map(n=>{
+    const b=el("button",null,{className:"tile"+(svc===n?" on":"")});
+    b.append(el("b",n),el("span","dès "+m[n]+" DT"));
+    b.onclick=()=>{svc=svc===n?"":n;filtrer()};return b}));
 }
 function filtrer(){
   tuiles();
   const l=services.filter(x=>x.vehicule===$("v").value&&(!svc||x.nom===svc)&&(!$("z").value||x.garages.gouvernorat===$("z").value));
-  $("s").replaceChildren(...l.map(x=>new Option(`${x.nom}, ${x.garages.nom} (${x.garages.gouvernorat}), ${x.prix} DT`,x.id)));
-  if(!l.length)$("s").add(new Option("Aucun garage pour ce choix",""));
+  const old=$("s").value;
+  $("s").replaceChildren(...l.map(x=>new Option(x.nom,x.id)));
+  if(l.some(x=>String(x.id)===old))$("s").value=old;
+  dessiner(l);
 }
-$("v").onchange=$("z").onchange=filtrer;
+function dessiner(l){
+  if(!l.length)return $("gl").replaceChildren(el("p","Aucun garage pour ce choix."));
+  $("gl").replaceChildren(...l.map(x=>{
+    const c=el("button",null,{className:"garage"+(String(x.id)===$("s").value?" on":"")});
+    const p=el("div",x.garages.nom[0].toUpperCase(),{className:"gph"});
+    if(PHOTOS.garage){p.textContent="";p.style.backgroundImage=`url(${PHOTOS.garage})`}
+    const t=el("div",null,{className:"gt"});
+    t.append(el("b",x.garages.nom),el("span",`${x.garages.gouvernorat} · ${x.nom}`),el("em",x.prix+" DT"));
+    c.append(p,t);c.onclick=()=>{$("s").value=x.id;dessiner(l)};return c}));
+}
+$("z").onchange=filtrer;
+$("seg").onclick=e=>{if(e.target.dataset.v)vehicule(e.target.dataset.v)};
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>onglet(b.dataset.t));
+const td=new Date();$("d").min=new Date(td-td.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 
 function panneau(all){
   const p=$("pro"),role=user.user_metadata&&user.user_metadata.role==="garagiste";
@@ -114,28 +200,36 @@ function panneau(all){
 async function load(){
   const {data:{session}}=await db.auth.getSession();
   user=session&&session.user;
-  $("auth").hidden=!!user;$("app").hidden=!user;
+  $("auth").hidden=!!user;$("app").hidden=!user;$("hi").textContent=user?"Bonjour 👋":"";
   if(!user)return;
+  $("em").textContent=user.email;
   const g=await db.from("garages").select("*").eq("owner",user.id).maybeSingle();
   const a=await db.from("services").select("*, garages(nom,gouvernorat,owner,approuve)").order("prix");
-  const b=await db.from("rdv").select("*, services(nom,vehicule), garages(nom,owner)").order("jour");
+  const b=await db.from("rdv").select("*, services(nom,vehicule,prix), garages(nom,owner)").order("jour");
   if(g.error||a.error||b.error)return say("Chargement impossible. Vérifiez la configuration Supabase.");
   mine=g.data;
   services=a.data.filter(x=>x.garages&&x.garages.approuve);
   filtrer();
   panneau(a.data);
-  $("list").textContent=b.data.length?"":"Aucun rendez-vous.";
+  $("list").replaceChildren();
+  if(!b.data.length)$("list").append(el("p","Aucun rendez-vous pour le moment."));
   b.data.forEach(r=>{
+    const ok=r.statut==="confirmé",ko=r.statut==="refusé";
     const c=el("div",null,{className:"g"});
-    c.textContent=`${r.jour} à ${r.heure}, ${r.services.nom} ${r.services.vehicule}, ${r.garages.nom}. ${r.nom}, ${r.tel}. Statut : ${r.statut}`;
-    const add=(label,query)=>{const x=el("button",label);x.onclick=async()=>{const {error}=await query();say(error?"Action impossible.":"");load()};c.append(x)};
+    c.append(el("b",`${r.services.nom} · ${r.services.vehicule}`),el("p",`${r.garages.nom} · ${r.jour.split("-").reverse().join("/")} à ${r.heure}`),el("p",`${r.nom}, ${r.tel} · ${r.services.prix} DT`));
+    const st=el("div",null,{className:"steps"+(ko?" bad":"")});
+    st.innerHTML=`<i class="on"></i><u class="${ok||ko?"on":""}"></u><i class="${ok||ko?"on":""}"></i>`;
+    const sl=el("div",null,{className:"stl"});sl.append(el("span","Demande envoyée"),el("span",ko?"Refusé":ok?"Confirmé":"En attente"));
+    c.append(st,sl);
+    const add=(label,query,cl)=>{const x=el("button",label,{className:cl||""});x.onclick=async()=>{const {error}=await query();say(error?"Action impossible.":"");load()};c.append(x)};
     if(r.garages.owner===user.id){
       add("Confirmer",()=>db.from("rdv").update({statut:"confirmé"}).eq("id",r.id));
-      add("Refuser",()=>db.from("rdv").update({statut:"refusé"}).eq("id",r.id));
+      add("Refuser",()=>db.from("rdv").update({statut:"refusé"}).eq("id",r.id),"ghost");
     }
-    if(r.client===user.id)add("Annuler",()=>db.from("rdv").delete().eq("id",r.id));
+    if(r.client===user.id)add("Annuler",()=>db.from("rdv").delete().eq("id",r.id),"ghost");
     $("list").append(c);
   });
+  onglet(tab);
 }
 const creds=()=>({email:$("email").value,password:$("mdp").value});
 $("in").onclick=async()=>{const {error}=await db.auth.signInWithPassword(creds());say(error?"Connexion refusée. Vérifiez l’e-mail et le mot de passe.":"");load()};
@@ -147,9 +241,11 @@ $("ok").onclick=async()=>{
   if(!x||!$("d").value||!$("n").value.trim()||!$("t").value.trim())return say("Remplissez tous les champs.");
   const {error}=await db.from("rdv").insert({garage_id:x.garage_id,service_id:x.id,jour:$("d").value,heure:$("h").value,nom:$("n").value.trim(),tel:$("t").value.trim()});
   say(!error?"Demande envoyée au garage.":error.code==="23505"?"Créneau déjà pris. Choisissez-en un autre.":"Demande refusée. Vérifiez la date.");
+  if(!error)onglet("tRdv");
   load();
 };
 $("hs").replaceChildren(...[...$("h").options].map(o=>{const b=el("button",o.value,{className:"slot"+(o.value===$("h").value?" on":"")});b.onclick=()=>{$("h").value=o.value;[...$("hs").children].forEach(c=>c.classList.toggle("on",c===b))};return b}));
+vehicule("auto");
 load();
 </script>
 </body>
