@@ -5,18 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AutoServ TN</title>
 <style>
-:root{color-scheme:light dark;--bg:#f5f5f7;--card:#fff;--fg:#1d1d1f;--ac:#0066cc;--on:#fff;--ln:#d2d2d7}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f5f5f7;--ac:#2997ff;--on:#000;--ln:#38383a}}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,system-ui,sans-serif}
-main{max-width:600px;margin:auto;padding:24px 18px}
-input,select,button{box-sizing:border-box;width:100%;font:inherit;margin:5px 0;padding:11px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:var(--fg)}
-button{background:var(--ac);border-color:var(--ac);color:var(--on);cursor:pointer}
-.g{background:var(--card);border-radius:18px;padding:14px;margin:10px 0}
+:root{--bg:#07080b;--card:#15171d;--card2:#1d2027;--fg:#f4f5f7;--mu:#9aa0ab;--rd:#e11d2e;--rd2:#9b0f1c;--ln:#2a2d36;color-scheme:dark}
+body{margin:0;background:radial-gradient(120% 60% at 85% 0,#2a0a0f 0,var(--bg) 55%) fixed;color:var(--fg);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:auto;padding:22px 16px 40px}
+h1{font-size:26px;font-style:italic;font-weight:900;letter-spacing:.02em;margin:6px 0 18px}
+h1 b{color:var(--rd)}
+.mk{display:inline-block;width:20px;height:18px;margin-right:10px;background:linear-gradient(90deg,var(--rd) 0 40%,transparent 40% 55%,var(--rd) 55%);transform:skewX(-22deg);vertical-align:-2px}
+h2{font-size:19px;margin:26px 0 8px}h3{font-size:16px;margin:16px 0 4px}
+p{color:var(--mu)}
+input,select,button{box-sizing:border-box;width:100%;font:inherit;margin:5px 0;padding:13px 15px;border-radius:14px;border:1px solid var(--ln);background:var(--card);color:var(--fg)}
+button{background:linear-gradient(180deg,var(--rd),var(--rd2));border-color:transparent;font-weight:700;cursor:pointer}
+button:active{transform:scale(.98)}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.g{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:14px;margin:10px 0}
+.tiles,.slots{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.tile,.slot{width:auto;flex:0 0 auto;background:var(--card2);border:1px solid var(--ln);font-weight:600;padding:12px 18px}
+.slot{padding:10px 16px}
+.tile.on,.slot.on{background:linear-gradient(180deg,var(--rd),var(--rd2));border-color:transparent}
+#ok{margin-top:14px;padding:16px;font-size:17px}
+#h{display:none}
 </style>
 </head>
 <body>
 <main>
-<h1>AutoServ TN</h1>
+<h1><span class="mk"></span>AUTOSERV <b>TN</b></h1>
 <p id="msg" role="status"></p>
 <section id="auth">
 <input id="email" type="email" placeholder="E-mail">
@@ -28,8 +40,10 @@ button{background:var(--ac);border-color:var(--ac);color:var(--on);cursor:pointe
 <h2>Réserver</h2>
 <select id="v" aria-label="Véhicule"><option value="auto">Auto</option><option value="moto">Moto</option></select>
 <select id="z" aria-label="Région"><option value="">Toutes les régions</option><option>Tunis</option><option>Ariana</option><option>Ben Arous</option><option>Manouba</option></select>
+<div id="tl" class="tiles"></div>
 <select id="s" aria-label="Garage et service"></select>
 <input id="d" type="date" aria-label="Date">
+<div id="hs" class="slots"></div>
 <select id="h" aria-label="Heure"><option>09:00</option><option>10:30</option><option>14:00</option><option>16:00</option></select>
 <input id="n" placeholder="Votre nom">
 <input id="t" type="tel" placeholder="Téléphone">
@@ -48,10 +62,16 @@ const REG=["Tunis","Ariana","Ben Arous","Manouba"];
 const el=(t,x,p)=>Object.assign(document.createElement(t),x==null?{}:{textContent:x},p||{});
 const champ=(ph,type)=>el("input",null,{placeholder:ph,type:type||"text"});
 const menu=l=>{const s=el("select");l.forEach(v=>s.add(new Option(v[1],v[0])));return s};
-let user,services=[],mine=null;
+let user,services=[],mine=null,svc="";
 
+function tuiles(){
+  const noms=[...new Set(services.filter(x=>x.vehicule===$("v").value).map(x=>x.nom))];
+  if(!noms.includes(svc))svc="";
+  $("tl").replaceChildren(...noms.map(n=>{const b=el("button",n,{className:"tile"+(svc===n?" on":"")});b.onclick=()=>{svc=svc===n?"":n;filtrer()};return b}));
+}
 function filtrer(){
-  const l=services.filter(x=>x.vehicule===$("v").value&&(!$("z").value||x.garages.gouvernorat===$("z").value));
+  tuiles();
+  const l=services.filter(x=>x.vehicule===$("v").value&&(!svc||x.nom===svc)&&(!$("z").value||x.garages.gouvernorat===$("z").value));
   $("s").replaceChildren(...l.map(x=>new Option(`${x.nom}, ${x.garages.nom} (${x.garages.gouvernorat}), ${x.prix} DT`,x.id)));
   if(!l.length)$("s").add(new Option("Aucun garage pour ce choix",""));
 }
@@ -129,6 +149,7 @@ $("ok").onclick=async()=>{
   say(!error?"Demande envoyée au garage.":error.code==="23505"?"Créneau déjà pris. Choisissez-en un autre.":"Demande refusée. Vérifiez la date.");
   load();
 };
+$("hs").replaceChildren(...[...$("h").options].map(o=>{const b=el("button",o.value,{className:"slot"+(o.value===$("h").value?" on":"")});b.onclick=()=>{$("h").value=o.value;[...$("hs").children].forEach(c=>c.classList.toggle("on",c===b))};return b}));
 load();
 </script>
 </body>
