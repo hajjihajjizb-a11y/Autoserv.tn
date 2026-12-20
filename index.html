@@ -76,6 +76,37 @@ nav svg{width:22px;height:22px}
 @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes pulse{to{opacity:.8;transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root{--bg:#F8FAFC;--card:#FFFFFF;--card2:#F1F5F9;--fg:#0F172A;--mu:#475569;--or:#EA580C;--or2:#C2410C;--or3:#EA580C;--ln:#E2E8F0;color-scheme:light}
+.glow{display:none}
+body{background:var(--bg);color:var(--fg)}
+input,select{background:#fff;color:var(--fg)}
+input:focus,select:focus{border-color:var(--or);box-shadow:0 0 0 3px rgba(234,88,12,.2)}
+button{background:var(--or);color:#fff}
+button:hover{background:var(--or2);box-shadow:0 8px 20px rgba(234,88,12,.25)}
+.ghost{background:#fff;color:var(--fg);border:1px solid var(--ln)}.ghost:hover{background:#F1F5F9;box-shadow:none}
+.big{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--fg);animation:none}.big span{color:var(--or)}
+#msg:not(:empty){background:#0F172A;color:#fff;border-color:#0F172A}
+.vehicle{background:#0F172A;border-color:#0F172A}
+.ph{background:radial-gradient(70% 90% at 75% 60%,rgba(234,88,12,.6),transparent 70%),linear-gradient(160deg,#1e293b,#0F172A)}
+.seg{background:rgba(15,23,42,.55);border-color:rgba(255,255,255,.18)}
+.seg button{color:#cbd5e1;background:none}.seg button:hover{background:none;box-shadow:none}
+.seg button.on{background:var(--or);color:#fff}
+.vname{-webkit-text-stroke:2px rgba(251,146,60,.85);text-shadow:0 0 40px rgba(234,88,12,.5)}
+.glass{background:#fff;border:1px solid var(--ln);backdrop-filter:none;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.tile{background:#fff;color:var(--fg)}.tile:hover{background:#fff;box-shadow:0 6px 18px rgba(15,23,42,.08)}
+.tile span{color:var(--or)}
+.tile.on{background:#FFF7ED;border-color:var(--or);box-shadow:0 0 0 1px var(--or)}
+.slot{background:#F1F5F9;color:var(--fg)}.slot:hover{background:#E2E8F0;box-shadow:none}
+.slot.on{background:var(--or);color:#fff;box-shadow:0 6px 16px rgba(234,88,12,.3)}
+.card,.g,.garage{background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.garage{color:var(--fg)}.garage:hover{background:#fff;box-shadow:0 6px 18px rgba(15,23,42,.08)}
+.garage.on{border-color:var(--or);box-shadow:0 0 0 1px var(--or)}
+.gph{background:linear-gradient(135deg,#F1F5F9,#E2E8F0)}
+.gt em{color:var(--or)}
+.steps i,.steps u{background:#CBD5E1}.steps .on{background:var(--or);box-shadow:0 0 10px rgba(234,88,12,.4)}.steps.bad .on{background:#dc2626}
+nav{background:rgba(15,23,42,.95);border-color:#0F172A}
+nav button{color:#94a3b8;background:none}nav button:hover{background:none;box-shadow:none}
+nav button.on{background:var(--or);color:#fff}
 </style>
 </head>
 <body>
@@ -84,7 +115,7 @@ nav svg{width:22px;height:22px}
 <header class="top"><div class="brand"><span class="mk"></span>AUTOSERV <b>TN</b></div><div id="hi"></div></header>
 <p id="msg" role="status"></p>
 <section id="auth">
-<p class="kick">Entretien · Réparation</p><div class="big">AUTO<br>&amp; MOTO</div><p class="sub">Réservez votre garage en quelques secondes.</p>
+<p class="kick">Entretien · Réparation</p><div class="big">AUTO<br><span>&amp; MOTO</span></div><p class="sub">Réservez votre garage en quelques secondes.</p>
 <input id="email" type="email" placeholder="E-mail">
 <input id="mdp" type="password" placeholder="Mot de passe (6 caractères minimum)">
 <button id="in">Se connecter</button><button id="up" class="ghost">Créer un compte client</button><button id="inscpro" class="ghost">Je suis garagiste</button>
@@ -117,6 +148,7 @@ const $=i=>document.getElementById(i);
 const say=t=>{$("msg").textContent=t;clearTimeout(say.t);if(t)say.t=setTimeout(()=>$("msg").textContent="",8000)};
 const REG=["Tunis","Ariana","Ben Arous","Manouba"];
 const PHOTOS={auto:"",moto:"",garage:""}; // adresses de vos photos (grande image auto, moto, vignette de garage)
+const POS={auto:"center 50%",moto:"center 64%"};
 const el=(t,x,p)=>Object.assign(document.createElement(t),x==null?{}:{textContent:x},p||{});
 const champ=(ph,type)=>el("input",null,{placeholder:ph,type:type||"text"});
 const menu=l=>{const s=el("select");l.forEach(v=>s.add(new Option(v[1],v[0])));return s};
