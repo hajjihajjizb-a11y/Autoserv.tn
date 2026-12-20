@@ -184,6 +184,29 @@ function filtrer(){
   if(l.some(x=>String(x.id)===old))$("s").value=old;
   dessiner(l);
 }
+const bonne=q=>q&&q.lat>=30&&q.lat<=38.5&&q.lng>=7&&q.lng<=12;
+function lieu(init){
+  let pos=init&&init.lat!=null?{lat:init.lat,lng:init.lng}:null;
+  const box=el("div",null,{className:"card"}),st=el("p",pos?"Position enregistrée.":"Aucune position pour l'instant.");
+  const gps=el("button","Utiliser ma position actuelle (je suis au garage)"),lien=champ("Ou collez un lien Google Maps");
+  const maj=(a,b,m)=>{pos={lat:+a.toFixed(6),lng:+b.toFixed(6)};st.textContent=m};
+  gps.onclick=()=>{
+    if(!navigator.geolocation)return say("Position non disponible sur cet appareil.");
+    st.textContent="Recherche de votre position…";
+    navigator.geolocation.getCurrentPosition(p=>maj(p.coords.latitude,p.coords.longitude,"Position trouvée (précision environ "+Math.round(p.coords.accuracy)+" m). Soyez devant le garage pour plus de précision."),()=>{st.textContent="Position refusée. Autorisez la localisation ou collez un lien Google Maps."},{enableHighAccuracy:true,timeout:15000});
+  };
+  lien.onchange=()=>{
+    const v=lien.value,m=v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||v.match(/[?&](?:q|query|ll)=(-?\d+\.\d+),(-?\d+\.\d+)/)||v.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+    if(m)maj(+m[1],+m[2],"Position lue dans le lien.");else say("Lien non reconnu : utilisez le bouton de position, ou un lien long avec des coordonnées.");
+  };
+  box.append(el("h3","Localisation exacte du garage"),st,gps,lien);
+  return {box,get:()=>pos};
+}
+function carte(la,ln){
+  const f=el("iframe",null,{src:`https://www.google.com/maps?q=${Number(la)},${Number(ln)}&z=16&output=embed`,loading:"lazy",title:"Carte du garage"});
+  f.style.cssText="width:100%;height:180px;border:0;border-radius:14px;margin:8px 0";return f;
+}
+function itineraire(la,ln){return el("button","Itinéraire avec Google Maps",{onclick:()=>window.open(`https://www.google.com/maps/dir/?api=1&destination=${Number(la)},${Number(ln)}&travelmode=driving`,"_blank","noopener")})}
 function iconeSpec(v){
   const o='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   if(v==="moto")return o+'<circle cx="7" cy="21" r="4"/><circle cx="25" cy="21" r="4"/><path d="M7 21l5-8h8l5 8M20 13l-2-5h3M12 13H8M13 17h5"/></svg>';
@@ -209,15 +232,16 @@ function panneau(all){
   p.hidden=!(mine||role);if(p.hidden)return;
   p.replaceChildren(el("h2","Espace garagiste"));
   if(!mine){
-    const f=el("div"),n=champ("Nom du garage"),r=menu(REG.map(x=>[x,x])),sp=menu([["auto","Spécialité : Auto (voitures)"],["moto","Spécialité : Moto"]]),t=champ("Numéro WhatsApp du garage (ex : 56 123 456)","tel"),ok=el("button","Envoyer ma demande");
+    const f=el("div"),n=champ("Nom du garage"),r=menu(REG.map(x=>[x,x])),sp=menu([["auto","Spécialité : Auto (voitures)"],["moto","Spécialité : Moto"]]),L=lieu(null),t=champ("Numéro WhatsApp du garage (ex : 56 123 456)","tel"),ok=el("button","Envoyer ma demande");
         ok.onclick=async()=>{
       if(!n.value.trim())return say("Écrivez le nom du garage.");
       const tel=numero(t.value);if(!tel)return say("Indiquez un numéro WhatsApp à 8 chiffres.");
-      const {error}=await db.from("garages").insert({nom:n.value.trim(),gouvernorat:r.value,tel,specialite:sp.value});
+      const q=L.get();if(!q)return say("Indiquez la position exacte de votre garage.");if(!bonne(q))return say("La position doit être en Tunisie.");
+      const {error}=await db.from("garages").insert({nom:n.value.trim(),gouvernorat:r.value,tel,specialite:sp.value,lat:q.lat,lng:q.lng});
       say(error?(error.code==="23505"?"Vous avez déjà un garage.":"Demande impossible."):"Demande envoyée. Elle sera étudiée par AutoServ TN.");
       load();
     };
-    f.append(n,r,sp,t,ok);
+    f.append(n,r,sp,t,L.box,ok);
     p.append(el("p","Complétez votre garage. Il est soit Auto, soit Moto : choisissez votre spécialité. Il apparaîtra aux clients après validation par AutoServ TN."),f);
     return;
   }
@@ -226,6 +250,10 @@ function panneau(all){
   tf.value=mine.tel?mine.tel.replace(/^216/,""):"";
   tb.onclick=async()=>{const n=numero(tf.value);if(!n)return say("Numéro invalide : 8 chiffres.");const {error}=await db.from("garages").update({tel:n}).eq("id",mine.id);say(error?"Enregistrement impossible.":"Numéro enregistré.");load()};
   p.append(el("h3","Numéro WhatsApp du garage"),tf,tb);
+  const L2=lieu(mine),pb=el("button","Enregistrer la position");
+  pb.onclick=async()=>{const q=L2.get();if(!q)return say("Indiquez la position.");if(!bonne(q))return say("La position doit être en Tunisie.");const {error}=await db.from("garages").update({lat:q.lat,lng:q.lng}).eq("id",mine.id);say(error?"Enregistrement impossible.":"Position enregistrée.");load()};
+  p.append(L2.box,pb);
+  if(mine.lat!=null)p.append(carte(mine.lat,mine.lng));
   all.filter(x=>x.garage_id===mine.id).forEach(x=>{
     const c=el("div",null,{className:"g"}),pr=champ("Prix (DT)","number");
     pr.value=x.prix;
@@ -261,7 +289,7 @@ async function load(){
   $("em").textContent=user.email;
   const g=await db.from("garages").select("*").eq("owner",user.id).maybeSingle();
   const a=await db.from("services").select("*, garages(nom,gouvernorat,owner,approuve,tel,specialite)").order("prix");
-  const b=await db.from("rdv").select("*, services(nom,vehicule,prix), garages(nom,owner,tel)").order("jour");
+  const b=await db.from("rdv").select("*, services(nom,vehicule,prix), garages(nom,owner,tel,lat,lng)").order("jour");
   if(g.error||a.error||b.error)return say("Chargement impossible. Vérifiez la configuration Supabase.");
   mine=g.data;
   services=a.data.filter(x=>x.garages&&x.garages.approuve);
@@ -284,6 +312,7 @@ async function load(){
       const w=el("button","Prévenir le client sur WhatsApp",{className:"ghost"});
       w.onclick=()=>window.open(wa(r),"_blank","noopener");c.append(w);
     }
+    if(r.client===user.id&&r.garages.lat!=null){c.append(carte(r.garages.lat,r.garages.lng),itineraire(r.garages.lat,r.garages.lng))}
     if(r.client===user.id&&r.garages.tel){
       const w=el("button","Écrire au garage sur WhatsApp",{className:"ghost"});
       w.onclick=()=>window.open("https://wa.me/"+r.garages.tel+"?text="+encodeURIComponent(`Bonjour, j'ai demandé un rendez-vous pour ${r.services.nom} le ${r.jour.split("-").reverse().join("/")} à ${r.heure} via AutoServ TN. ${r.nom}, ${r.tel}`),"_blank","noopener");
