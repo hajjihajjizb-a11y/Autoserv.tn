@@ -169,7 +169,7 @@ function vehicule(v){
 }
 function tuiles(){
   const m={};
-  services.filter(x=>x.vehicule===$("v").value).forEach(x=>{if(!(x.nom in m)||x.prix<m[x.nom])m[x.nom]=x.prix});
+  services.filter(x=>x.garages.specialite===$("v").value).forEach(x=>{if(!(x.nom in m)||x.prix<m[x.nom])m[x.nom]=x.prix});
   if(!(svc in m))svc="";
   $("tl").replaceChildren(...Object.keys(m).map(n=>{
     const b=el("button",null,{className:"tile"+(svc===n?" on":"")});
@@ -178,7 +178,7 @@ function tuiles(){
 }
 function filtrer(){
   tuiles();
-  const l=services.filter(x=>x.vehicule===$("v").value&&(!svc||x.nom===svc)&&(!$("z").value||x.garages.gouvernorat===$("z").value));
+  const l=services.filter(x=>x.garages.specialite===$("v").value&&(!svc||x.nom===svc)&&(!$("z").value||x.garages.gouvernorat===$("z").value));
   const old=$("s").value;
   $("s").replaceChildren(...l.map(x=>new Option(x.nom,x.id)));
   if(l.some(x=>String(x.id)===old))$("s").value=old;
@@ -204,19 +204,19 @@ function panneau(all){
   p.hidden=!(mine||role);if(p.hidden)return;
   p.replaceChildren(el("h2","Espace garagiste"));
   if(!mine){
-    const f=el("div"),n=champ("Nom du garage"),r=menu(REG.map(x=>[x,x])),t=champ("Numéro WhatsApp du garage (ex : 56 123 456)","tel"),ok=el("button","Envoyer ma demande");
+    const f=el("div"),n=champ("Nom du garage"),r=menu(REG.map(x=>[x,x])),sp=menu([["auto","Spécialité : Auto (voitures)"],["moto","Spécialité : Moto"]]),t=champ("Numéro WhatsApp du garage (ex : 56 123 456)","tel"),ok=el("button","Envoyer ma demande");
         ok.onclick=async()=>{
       if(!n.value.trim())return say("Écrivez le nom du garage.");
       const tel=numero(t.value);if(!tel)return say("Indiquez un numéro WhatsApp à 8 chiffres.");
-      const {error}=await db.from("garages").insert({nom:n.value.trim(),gouvernorat:r.value,tel});
+      const {error}=await db.from("garages").insert({nom:n.value.trim(),gouvernorat:r.value,tel,specialite:sp.value});
       say(error?(error.code==="23505"?"Vous avez déjà un garage.":"Demande impossible."):"Demande envoyée. Elle sera étudiée par AutoServ TN.");
       load();
     };
-    f.append(n,r,t,ok);
-    p.append(el("p","Complétez votre garage. Il apparaîtra aux clients après validation par AutoServ TN."),f);
+    f.append(n,r,sp,t,ok);
+    p.append(el("p","Complétez votre garage. Il est soit Auto, soit Moto : choisissez votre spécialité. Il apparaîtra aux clients après validation par AutoServ TN."),f);
     return;
   }
-  p.append(el("p",`${mine.nom} (${mine.gouvernorat}) : `+(mine.approuve?"validé, visible par les clients.":"en attente de validation par AutoServ TN. Vous pouvez préparer vos services.")));
+  p.append(el("p",`${mine.nom} (${mine.gouvernorat}, ${mine.specialite==="moto"?"Moto":"Auto"}) : `+(mine.approuve?"validé, visible par les clients.":"en attente de validation par AutoServ TN. Vous pouvez préparer vos services.")));
   const tf=champ("Numéro WhatsApp (ex : 56 123 456)","tel"),tb=el("button","Enregistrer le numéro");
   tf.value=mine.tel?mine.tel.replace(/^216/,""):"";
   tb.onclick=async()=>{const n=numero(tf.value);if(!n)return say("Numéro invalide : 8 chiffres.");const {error}=await db.from("garages").update({tel:n}).eq("id",mine.id);say(error?"Enregistrement impossible.":"Numéro enregistré.");load()};
@@ -229,13 +229,13 @@ function panneau(all){
     dl.onclick=async()=>{const {error}=await db.from("services").delete().eq("id",x.id);say(error?"Suppression impossible (des rendez-vous l’utilisent ?).":"");load()};
     c.append(el("p",`${x.nom} ${x.vehicule}`),pr,sv,dl);p.append(c);
   });
-  const n=champ("Nouveau service (ex : Vidange)"),v=menu([["auto","Auto"],["moto","Moto"]]),pr=champ("Prix (DT)","number"),ad=el("button","Ajouter le service");
+  const n=champ("Nouveau service (ex : Vidange)"),pr=champ("Prix (DT)","number"),ad=el("button","Ajouter le service");
   ad.onclick=async()=>{
     if(!n.value.trim()||pr.value===""||Number(pr.value)<0)return say("Indiquez le service et un prix.");
-    const {error}=await db.from("services").insert({garage_id:mine.id,nom:n.value.trim(),vehicule:v.value,prix:Number(pr.value)});
+    const {error}=await db.from("services").insert({garage_id:mine.id,nom:n.value.trim(),vehicule:mine.specialite,prix:Number(pr.value)});
     say(error?"Ajout impossible.":"Service ajouté.");load();
   };
-  p.append(el("h3","Ajouter un service"),n,v,pr,ad);
+  p.append(el("h3","Ajouter un service ("+(mine.specialite==="moto"?"moto":"auto")+")"),n,pr,ad);
 }
 
 function numero(t){let n=(t||"").replace(/\D/g,"");if(n.startsWith("00"))n=n.slice(2);if(n.length===8)n="216"+n;return /^216\d{8}$/.test(n)?n:""}
@@ -255,7 +255,7 @@ async function load(){
   if(!user)return;
   $("em").textContent=user.email;
   const g=await db.from("garages").select("*").eq("owner",user.id).maybeSingle();
-  const a=await db.from("services").select("*, garages(nom,gouvernorat,owner,approuve,tel)").order("prix");
+  const a=await db.from("services").select("*, garages(nom,gouvernorat,owner,approuve,tel,specialite)").order("prix");
   const b=await db.from("rdv").select("*, services(nom,vehicule,prix), garages(nom,owner,tel)").order("jour");
   if(g.error||a.error||b.error)return say("Chargement impossible. Vérifiez la configuration Supabase.");
   mine=g.data;
