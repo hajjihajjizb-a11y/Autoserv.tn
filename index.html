@@ -201,6 +201,15 @@ function panneau(all){
   p.append(el("h3","Ajouter un service"),n,v,pr,ad);
 }
 
+function wa(r){
+  let n=(r.tel||"").replace(/\D/g,"");
+  if(n.startsWith("00"))n=n.slice(2);
+  if(n.length===8)n="216"+n;
+  const d=r.jour.split("-").reverse().join("/");
+  const s=r.statut==="confirmé"?"est confirmé ✅":r.statut==="refusé"?"ne peut pas être confirmé. Merci de choisir un autre créneau.":"a bien été reçu. Nous vous répondons très vite.";
+  const t=`Bonjour ${r.nom}, votre rendez-vous pour ${r.services.nom} chez ${r.garages.nom} le ${d} à ${r.heure} ${s}\nAutoServ TN`;
+  return "https://wa.me/"+n+"?text="+encodeURIComponent(t);
+}
 async function load(){
   const {data:{session}}=await db.auth.getSession();
   user=session&&session.user;
@@ -229,6 +238,8 @@ async function load(){
     if(r.garages.owner===user.id){
       add("Confirmer",()=>db.from("rdv").update({statut:"confirmé"}).eq("id",r.id));
       add("Refuser",()=>db.from("rdv").update({statut:"refusé"}).eq("id",r.id),"ghost");
+      const w=el("button","Prévenir le client sur WhatsApp",{className:"ghost"});
+      w.onclick=()=>window.open(wa(r),"_blank","noopener");c.append(w);
     }
     if(r.client===user.id)add("Annuler",()=>db.from("rdv").delete().eq("id",r.id),"ghost");
     $("list").append(c);
