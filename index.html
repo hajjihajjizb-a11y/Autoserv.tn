@@ -63,6 +63,13 @@ button:hover::after{transform:translateX(100%);transition:transform .7s}
 .steps.bad .on{background:#e11d2e}
 .stl{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin-bottom:8px}
 .view{animation:up .35s both}
+.vehicle{height:150px}.vname{font-size:clamp(48px,17vw,84px)}
+.back{width:auto;margin:0 0 12px;padding:10px 16px}
+#gmap,#av{margin-top:22px}#gmap h2{margin-bottom:8px}
+#tGarage{animation:in .4s both}
+.ghead{display:flex;gap:12px;align-items:center}.ghead .gt h2{margin:0 0 2px}
+.acts{display:flex;gap:8px;margin-top:10px}.acts button{margin:0}
+@keyframes in{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
 .note{color:#B45309!important;font-weight:700}
 .stars{display:flex}
 .star{width:auto;flex:1;background:none;border:0;box-shadow:none;font-size:30px;padding:4px;margin:0;color:#CBD5E1}
@@ -127,19 +134,23 @@ nav button.on{background:var(--or);color:#fff}
 <section id="app" hidden>
 <div id="tHome" class="view">
 <div class="vehicle"><div class="ph" id="ph"></div><div class="vt"><div class="seg" id="seg"><button data-v="auto" class="on">Auto</button><button data-v="moto">Moto</button></div><div class="vname" id="vn">AUTO</div></div></div>
-<div class="feats"><div class="glass"><b>Garages validés</b><span>Vérifiés par AutoServ TN</span></div><div class="glass"><b>Prix clairs</b><span>Vus avant de réserver</span></div><div class="glass"><b>Réponse rapide</b><span>Le garage confirme</span></div></div>
-<div class="sec"><h2>Forfaits de services</h2></div>
+<div class="sec"><h2>Garages</h2><select id="z" aria-label="Région"><option value="">Toutes les régions</option><option>Tunis</option><option>Ariana</option><option>Ben Arous</option><option>Manouba</option></select></div>
 <div id="tl" class="tiles"></div>
-<div class="sec"><h2>Créneau</h2></div>
-<div class="card"><input id="d" type="date" aria-label="Date"><div id="hs" class="slots"></div></div>
-<div class="sec"><h2>Garages proches</h2><select id="z" aria-label="Région"><option value="">Toutes les régions</option><option>Tunis</option><option>Ariana</option><option>Ben Arous</option><option>Manouba</option></select></div>
 <div id="gl"></div>
-<div id="av"></div>
-<div class="sec"><h2>Vos informations</h2></div>
-<input id="n" placeholder="Votre nom"><input id="t" type="tel" placeholder="Téléphone">
-<button id="ok">Demander le rendez-vous</button>
+<div class="feats"><div class="glass"><b>Garages validés</b><span>Vérifiés par AutoServ TN</span></div><div class="glass"><b>Prix clairs</b><span>Vus avant de réserver</span></div><div class="glass"><b>Réponse rapide</b><span>Le garage confirme</span></div></div>
 <select id="v"><option value="auto">Auto</option><option value="moto">Moto</option></select><select id="s"></select>
 <select id="h"><option>09:00</option><option>10:30</option><option>14:00</option><option>16:00</option></select>
+</div>
+<div id="tGarage" class="view" hidden>
+<button id="ret" class="ghost back">← Retour aux garages</button>
+<div id="gh"></div>
+<div id="gx">
+<div class="blk"><div class="sec"><h2>Choisissez un service</h2></div><div id="gsv"></div></div>
+<div class="blk"><div class="sec"><h2>Créneau</h2></div><div class="card"><input id="d" type="date" aria-label="Date"><div id="hs" class="slots"></div></div></div>
+<div class="blk"><div class="sec"><h2>Vos informations</h2></div><input id="n" placeholder="Votre nom"><input id="t" type="tel" placeholder="Téléphone"><button id="ok">Prendre rendez-vous</button></div>
+<div class="blk" id="gmap"></div>
+<div class="blk" id="av"></div>
+</div>
 </div>
 <div id="tRdv" class="view" hidden><div class="sec" style="margin-top:6px"><h2>Mes rendez-vous</h2></div><div id="list"></div></div>
 <div id="tPro" class="view" hidden><div class="card"><p id="em" style="margin:6px 0 10px"></p><button id="out" class="ghost" style="margin-bottom:2px">Se déconnecter</button></div><section id="pro"></section></div>
@@ -161,8 +172,8 @@ let user,services=[],mine=null,svc="",tab="tHome",notes={},dernierAvis=0;
 
 function onglet(t){
   tab=t;
-  ["tHome","tRdv","tPro"].forEach(i=>$(i).hidden=i!==t);
-  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  ["tHome","tGarage","tRdv","tPro"].forEach(i=>$(i).hidden=i!==t);
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===(t==="tGarage"?"tHome":t)));
 }
 function vehicule(v){
   $("v").value=v;$("vn").textContent=v.toUpperCase();
@@ -184,9 +195,6 @@ function tuiles(){
 function filtrer(){
   tuiles();
   const l=services.filter(x=>x.garages.specialite===$("v").value&&(!svc||x.nom===svc)&&(!$("z").value||x.garages.gouvernorat===$("z").value));
-  const old=$("s").value;
-  $("s").replaceChildren(...l.map(x=>new Option(x.nom,x.id)));
-  if(l.some(x=>String(x.id)===old))$("s").value=old;
   dessiner(l);
 }
 const bonne=q=>q&&q.lat>=30&&q.lat<=38.5&&q.lng>=7&&q.lng<=12;
@@ -244,18 +252,42 @@ function formAvis(r){
   box.append(el("p","Comment s'est passé ce service ?"),row,t,ok);return box;
 }
 function dessiner(l){
-  if(!l.length){$("av").replaceChildren();return $("gl").replaceChildren(el("p","Aucun garage pour ce choix."))}
-  l=[...l].sort((a,b)=>score(b.garage_id)-score(a.garage_id)||a.prix-b.prix);
-  const sel=l.find(x=>String(x.id)===$("s").value)||l[0];
-  avisDe(sel.garage_id,$("av"));
-  $("gl").replaceChildren(...l.map(x=>{
-    const c=el("button",null,{className:"garage"+(String(x.id)===$("s").value?" on":"")});
-    const p=el("div",null,{className:"gph"});p.innerHTML=iconeSpec(x.garages.specialite);
+  const gm=new Map();
+  l.forEach(x=>{const g=gm.get(x.garage_id)||{id:x.garage_id,g:x.garages,min:x.prix,noms:[]};g.min=Math.min(g.min,x.prix);g.noms.push(x.nom);gm.set(x.garage_id,g)});
+  const gs=[...gm.values()].sort((a,b)=>score(b.id)-score(a.id)||a.min-b.min);
+  if(!gs.length)return $("gl").replaceChildren(el("p","Aucun garage pour ce choix."));
+  $("gl").replaceChildren(...gs.map((g,i)=>{
+    const c=el("button",null,{className:"garage"});c.style.animationDelay=(i*.06)+"s";
+    const p=el("div",null,{className:"gph"});p.innerHTML=iconeSpec(g.g.specialite);
     if(PHOTOS.garage){p.textContent="";p.style.backgroundImage=`url(${PHOTOS.garage})`}
     const t=el("div",null,{className:"gt"});
-    t.append(el("b",x.garages.nom),el("span",`${x.garages.gouvernorat} · ${x.nom}`),el("span",resume(x.garage_id),{className:"note"}),el("em",x.prix+" DT"));
-    c.append(p,t);c.onclick=()=>{$("s").value=x.id;dessiner(l)};return c}));
+    t.append(el("b",g.g.nom),el("span",`${g.g.gouvernorat} · ${g.noms.length} service${g.noms.length>1?"s":""}`),el("span",resume(g.id),{className:"note"}),el("em","dès "+g.min+" DT"));
+    c.append(p,t);c.onclick=()=>ouvrirGarage(g.id);return c}));
 }
+function ouvrirGarage(gid){
+  const gs=services.filter(x=>x.garage_id===gid);
+  if(!gs.length)return;
+  const G=gs[0].garages,pre=gs.find(x=>x.nom===svc)||gs[0];
+  $("s").replaceChildren(...gs.map(x=>new Option(x.nom,x.id)));$("s").value=pre.id;
+  const top=el("div",null,{className:"g"}),ic=el("div",null,{className:"gph"}),tt=el("div",null,{className:"gt"}),hd=el("div",null,{className:"ghead"});
+  ic.innerHTML=iconeSpec(G.specialite);
+  tt.append(el("h2",G.nom),el("span",`${G.gouvernorat} · ${G.specialite==="moto"?"Moto":"Auto"}`),el("span",resume(gid),{className:"note"}));
+  hd.append(ic,tt);top.append(hd);
+  const acts=el("div",null,{className:"acts"});
+  if(G.tel)acts.append(el("button","WhatsApp",{className:"ghost",onclick:()=>window.open("https://wa.me/"+G.tel,"_blank","noopener")}));
+  if(G.lat!=null)acts.append(itineraire(G.lat,G.lng));
+  if(acts.children.length)top.append(acts);
+  $("gh").replaceChildren(top);
+  $("gsv").replaceChildren(...gs.map(x=>{
+    const c=el("button",null,{className:"garage"+(x.id===pre.id?" on":"")}),t=el("div",null,{className:"gt"});
+    t.append(el("b",x.nom),el("em",x.prix+" DT"));c.append(t);
+    c.onclick=()=>{$("s").value=x.id;[...$("gsv").children].forEach(k=>k.classList.toggle("on",k===c))};return c}));
+  $("gmap").replaceChildren(...(G.lat!=null?[el("h2","Où nous trouver"),carte(G.lat,G.lng)]:[]));
+  avisDe(gid,$("av"));
+  onglet("tGarage");window.scrollTo(0,0);
+  [...$("gx").children].forEach((c,i)=>{c.style.animation="none";void c.offsetWidth;c.style.animation=`up .5s ${i*.08}s both`});
+}
+$("ret").onclick=()=>onglet("tHome");
 $("z").onchange=filtrer;
 $("seg").onclick=e=>{if(e.target.dataset.v)vehicule(e.target.dataset.v)};
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>onglet(b.dataset.t));
@@ -322,7 +354,7 @@ async function load(){
   if(!user)return;
   $("em").textContent=user.email;
   const g=await db.from("garages").select("*").eq("owner",user.id).maybeSingle();
-  const a=await db.from("services").select("*, garages(nom,gouvernorat,owner,approuve,tel,specialite)").order("prix");
+  const a=await db.from("services").select("*, garages(nom,gouvernorat,owner,approuve,tel,specialite,lat,lng)").order("prix");
   const b=await db.from("rdv").select("*, services(nom,vehicule,prix), garages(nom,owner,tel,lat,lng)").order("jour");
   if(g.error||a.error||b.error)return say("Chargement impossible. Vérifiez la configuration Supabase.");
   const nt=await db.from("garage_notes").select("*");
