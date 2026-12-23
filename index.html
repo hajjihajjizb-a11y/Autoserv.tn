@@ -168,9 +168,10 @@ const POS={auto:"center 50%",moto:"center 64%"};
 const el=(t,x,p)=>Object.assign(document.createElement(t),x==null?{}:{textContent:x},p||{});
 const champ=(ph,type)=>el("input",null,{placeholder:ph,type:type||"text"});
 const menu=l=>{const s=el("select");l.forEach(v=>s.add(new Option(v[1],v[0])));return s};
-let user,services=[],mine=null,svc="",tab="tHome",notes={},dernierAvis=0;
+let user,services=[],mine=null,svc="",tab="tHome",notes={},dernierAvis=0,estPro=false;
 
 function onglet(t){
+  if(estPro&&(t==="tHome"||t==="tGarage"))t="tPro";
   tab=t;
   ["tHome","tGarage","tRdv","tPro"].forEach(i=>$(i).hidden=i!==t);
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===(t==="tGarage"?"tHome":t)));
@@ -362,6 +363,9 @@ async function load(){
   const ma=b.data.length?await db.from("avis").select("rdv_id,note").in("rdv_id",b.data.map(r=>r.id)):{data:[]};
   const dej={};(ma.data||[]).forEach(x=>dej[x.rdv_id]=x.note);
   mine=g.data;
+  estPro=!!mine||!!(user.user_metadata&&user.user_metadata.role==="garagiste");
+  document.querySelector('#nav button[data-t="tHome"]').hidden=estPro;
+  document.querySelector('#nav button[data-t="tPro"]').lastChild.textContent=estPro?"Mon garage":"Profil";
   services=a.data.filter(x=>x.garages&&x.garages.approuve);
   filtrer();
   panneau(a.data);
@@ -407,6 +411,7 @@ $("up").onclick=async()=>{const {data,error}=await db.auth.signUp(creds());say(e
 $("inscpro").onclick=async()=>{const {data,error}=await db.auth.signUp({...creds(),options:{data:{role:"garagiste"}}});say(error?"Inscription impossible : "+error.message:data.session?"":"Confirmez votre e-mail, puis connectez-vous.");load()};
 $("out").onclick=async()=>{await db.auth.signOut();say("");load()};
 $("ok").onclick=async()=>{
+  if(estPro)return say("Un compte garagiste ne peut pas prendre rendez-vous.");
   const x=services.find(s=>s.id==$("s").value);
   if(!x||!$("d").value||!$("n").value.trim()||!$("t").value.trim())return say("Remplissez tous les champs.");
   const {error}=await db.from("rdv").insert({garage_id:x.garage_id,service_id:x.id,jour:$("d").value,heure:$("h").value,nom:$("n").value.trim(),tel:$("t").value.trim()});
